@@ -1,6 +1,6 @@
 # Bed Sleep Score
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![GitHub release](https://img.shields.io/github/v/release/artech-lab/ha-bed-sleep-score)](https://github.com/artech-lab/ha-bed-sleep-score/releases)
 [![Validate](https://github.com/artech-lab/ha-bed-sleep-score/actions/workflows/validate.yml/badge.svg)](https://github.com/artech-lab/ha-bed-sleep-score/actions/workflows/validate.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
@@ -63,9 +63,8 @@ A single sensor that already holds the acceleration magnitude works too.
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=artech-lab&repository=ha-bed-sleep-score&category=integration)
 
-1. In HACS (*Marketplace* from Home Assistant 2026.11) search for **Bed Sleep Score**. If it is not
-   listed, add `https://github.com/artech-lab/ha-bed-sleep-score` as a custom repository with type
-   **Integration**.
+1. Click the button above, or open HACS (*Marketplace* from Home Assistant 2026.11) and search for
+   **Bed Sleep Score** (no custom repository needed: the integration is in the HACS default store).
 2. Download it and restart Home Assistant.
 
 Manual alternative: copy `custom_components/bed_sleep_score` into your `custom_components` folder and
