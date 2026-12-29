@@ -26,7 +26,9 @@ from .const import (
     DOMAIN,
     SERVICE_SET_SCORE,
 )
-from .tracker import SleepTracker
+from .nights import nights_store
+from .tracker import SleepTracker, tracker_store
+from .websocket import async_register as async_register_websocket
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.TIME]
 
@@ -58,6 +60,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), cache_headers=False)])
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
     hass.services.async_register(DOMAIN, SERVICE_SET_SCORE, _async_set_score, schema=SET_SCORE_SCHEMA)
+    async_register_websocket(hass)
     return True
 
 
@@ -99,6 +102,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: SleepScoreConfigEntry) 
     if unloaded := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.async_stop()
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: SleepScoreConfigEntry) -> None:
+    """Delete the stored data together with the entry."""
+    await tracker_store(hass, entry.entry_id).async_remove()
+    await nights_store(hass, entry.entry_id).async_remove()
 
 
 async def _async_reload(hass: HomeAssistant, entry: SleepScoreConfigEntry) -> None:

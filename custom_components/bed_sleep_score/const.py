@@ -68,3 +68,4 @@ ATTR_NIGHT_OF: Final = "night_of"
 
 PRESENCE_HOME_STATES: Final = frozenset({"home", "on"})
 STORAGE_VERSION: Final = 1
+NIGHTS_KEPT: Final = 400  # nights kept in the archive
