@@ -1,0 +1,3 @@
+# Minimal configuration: the card finds every entity on the device of the score sensor.
+type: custom:bed-sleep-score-card
+entity: sensor.sleep_tracker_score

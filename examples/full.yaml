@@ -1,0 +1,9 @@
+# Every option. Only "entity" is required.
+type: custom:bed-sleep-score-card
+entity: sensor.sleep_tracker_score
+layout: print          # print (default) or classic, the card of the 1.x versions
+name: Sleep quality
+history_days: 7        # 3-14
+show_breakdown: true   # default: false in print, true in classic
+show_window: true
+show_history: true

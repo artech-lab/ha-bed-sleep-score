@@ -2,14 +2,17 @@
 
 [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![GitHub release](https://img.shields.io/github/v/release/artech-lab/ha-bed-sleep-score)](https://github.com/artech-lab/ha-bed-sleep-score/releases)
+[![Downloads](https://img.shields.io/github/downloads/artech-lab/ha-bed-sleep-score/total)](https://github.com/artech-lab/ha-bed-sleep-score/releases)
 [![Validate](https://github.com/artech-lab/ha-bed-sleep-score/actions/workflows/validate.yml/badge.svg)](https://github.com/artech-lab/ha-bed-sleep-score/actions/workflows/validate.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+
+**English** | [Italiano](README.it.md)
 
 A nightly **0–100 sleep quality score** from an accelerometer on your bed — for example an MPU6050
 on an ESP32 running ESPHome. Pick the acceleration sensors, add the card: the integration does the
 whole analysis. No helpers, no templates, no automations, no YAML.
 
-Everything runs locally inside Home Assistant. The interface is available in English and Italian.
+Everything runs locally inside Home Assistant. The interface is available in English, Italian and German.
 
 <img src="https://raw.githubusercontent.com/artech-lab/ha-bed-sleep-score/main/images/card.png" alt="The card with demo data, light and dark theme" width="760">
 
@@ -30,6 +33,7 @@ One package contains every step:
 - **Score** — five components anchored to published sleep research ([details](#the-score)).
 - **Dashboard card** — served and loaded by the integration itself: no dashboard resource to add, and it
   is always the version that matches the integration.
+- **Archive**: the last 400 scored nights, with the time, duration and strength of every movement.
 
 ## Requirements
 
@@ -97,15 +101,74 @@ The first score appears at the end of the first complete sleep window.
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | — | **Required.** The sleep score sensor. |
+| `layout` | `print` | `print`, the night on a clock, or `classic`, the card of the 1.x versions. |
 | `name` | "Sleep quality" (localized) | Card title. |
-| `history_days` | `7` | Days in the history chart (3–14). |
-| `show_breakdown` | `true` | Per-component line under the chips. |
-| `show_window` | `true` | Editable sleep window. |
-| `show_history` | `true` | History chart and 7-day average. |
+| `history_days` | `7` | Number of small prints, or days in the classic chart (3–14). |
+| `show_breakdown` | `false` in print, `true` in classic | Per-component line of the score. |
+| `show_window` | `true` | Monitoring hours; in print also the moon and the sun to drag. |
+| `show_history` | `true` | Row of small prints, or the classic chart with the 7-day average. |
 
-Tap the ring or a chip to open the related entity; tap a window time to change it.
+Every option is in the visual editor. More in [`examples/`](examples).
 
-<img src="https://raw.githubusercontent.com/artech-lab/ha-bed-sleep-score/main/images/card-it.png" alt="The card in Italian" width="760">
+### Reading the print
+
+The night lies on a clock as a fingerprint. The rings fill the slice between two hands, the moon at the
+start of the monitoring and the sun at its end.
+
+- **Smooth rings**: you were still. **A dent**: you moved, at the hour the clock shows there.
+- **An orange ball** rests in each dent. The stronger the movement, the bigger the ball and the deeper the
+  dent.
+- **The number** in the centre is the score: the print is indigo from 60 up, orange below.
+- **Relive the night**, the button at the top, plays the whole night in 9 seconds.
+- Below: the longest time without moving, the movements and those close together. Tap one, or the clock, to
+  open its entity.
+- **The small prints** are the last days. Tap one to see that night; a grey circle is a day without a night.
+
+Rings that are not solid mean that the hours of that night and the current hours differ: **dots** are hours
+that were not monitored, **faded** rings are hours monitored then and now outside the window.
+
+### Changing the monitoring hours
+
+Drag the moon or the sun, in steps of 5 minutes, or tap the pencil and type the exact minute. Nothing is
+written until you press **Save**. The two hands also work with the keyboard: arrows for 5 minutes, Page Up
+and Page Down for an hour, Esc to cancel.
+
+- By dragging, a night lasts from 1 to 11 hours. For a longer window use the two fields: the clock then turns
+  to 24 hours and the hands reach 23 hours.
+- During a night the change applies right away. An end moved to before now closes the night and scores it; a
+  start moved to before now, outside a night, begins a new one.
+- The card always shows 24-hour times, in the time zone of Home Assistant. The two time fields are drawn by
+  your browser or phone and follow its own format.
+
+### The archive of the nights
+
+The prints come from an archive kept by the integration in its own storage file. It starts with version
+2.0.0: **of the nights before that only the score is left**, and their print is drawn with dots. The same
+goes for scores imported with `set_score`. Removing the integration deletes the archive.
+
+### The classic layout
+
+Version 2.0.0 changes the default look of the card. To go back to the previous one, choose *Layout: Classic*
+in the visual editor or set:
+
+```yaml
+type: custom:bed-sleep-score-card
+entity: sensor.sleep_tracker_score
+layout: classic
+```
+
+<img src="https://raw.githubusercontent.com/artech-lab/ha-bed-sleep-score/main/images/card-classic.png" alt="The classic layout with demo data, light and dark theme" width="760">
+
+## Languages
+
+The card and the integration follow the language of Home Assistant: English, Italian and German are included,
+any other language falls back to English. Corrections from native speakers are welcome, above all for German.
+
+To add a language, copy the `en` block of `STRINGS` in
+[`bed-sleep-score-card.js`](custom_components/bed_sleep_score/frontend/bed-sleep-score-card.js) and
+[`en.json`](custom_components/bed_sleep_score/translations/en.json), translate the texts and open a pull
+request. Write accented letters as they are, the files are UTF-8: the tests check that every key and
+placeholder is present.
 
 ## Entities
 
@@ -182,6 +245,10 @@ if too many are counted.
 ## Troubleshooting
 
 - **The card is not in the card picker** — reload the browser page once after installing or updating.
+- **The card shows only scores, with dotted prints**: restart Home Assistant after the update, then reload the
+  page. Nights before version 2.0.0 stay like this.
+- **A night has no score**: if Home Assistant was off for the whole window, nothing was recorded and the night
+  is skipped.
 - **The score is `unknown`** — it is calculated at the end of the first complete window; with a presence
   entity, that entity must be `home`/`on` at that time. To start from known values, see
   [Migrating from another setup](#migrating-from-another-setup).
