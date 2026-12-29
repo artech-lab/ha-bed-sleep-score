@@ -337,6 +337,17 @@ class SleepTracker:
     def _on_window_end(self, now: datetime) -> None:
         self.async_calculate(now, end=self._today_at(self.window_end, now))
 
+    def _night_is_open(self, previous_end: datetime) -> bool:
+        """Whether the counters started after ``previous_end`` and are still to be scored.
+
+        Compared with the end of the previous window, not with the start of this
+        one: the start can be moved while the night is in progress.
+        """
+        started = self.night.started
+        if started is None or started <= previous_end:
+            return False
+        return self.last_calculation is None or self.last_calculation < started
+
     @callback
     def _catch_up(self) -> None:
         """Recover a reset or a calculation missed while Home Assistant was down."""
@@ -345,12 +356,18 @@ class SleepTracker:
             start = self._today_at(self.window_start, now)
             if now < start:
                 start -= timedelta(days=1)
-            if self.last_reset is None or self.last_reset < start:
+            previous_end = self._today_at(self.window_end, now)
+            if now < previous_end:
+                previous_end -= timedelta(days=1)
+            if self.last_reset is None or (self.last_reset < start and not self._night_is_open(previous_end)):
                 _LOGGER.debug("Catch-up: starting the night of %s", start)
                 self.async_reset(now)
             return
         end = self._today_at(self.window_end, now)
         if end <= now <= end + timedelta(hours=GRACE_HOURS):
+            if not self._night_is_open(end - timedelta(days=1)):
+                _LOGGER.debug("Catch-up: nothing was recorded in the night that ended at %s", end)
+                return
             _LOGGER.debug("Catch-up: scoring the night that ended at %s", end)
             self.async_calculate(now, end=end)
 
