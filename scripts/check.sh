@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every check CI runs, in one command: lint, format, card syntax, tests.
+# Every check CI runs, in one command: lint, format, card syntax, encoding, tests.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,4 +18,6 @@ ruff format --check .
 # The card is an ES module: check its syntax as one.
 cp custom_components/bed_sleep_score/frontend/bed-sleep-score-card.js "${TMPDIR:-/tmp}/bed-sleep-score-card.mjs"
 node --check "${TMPDIR:-/tmp}/bed-sleep-score-card.mjs"
+# Accented letters are written as they are: valid UTF-8, LF, no invisible characters.
+node tests/check-encoding.mjs custom_components/bed_sleep_score/frontend/*.js custom_components/bed_sleep_score/translations/*.json
 pytest -q "$@"
