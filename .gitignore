@@ -6,8 +6,9 @@ __pycache__/
 notes.md
 .DS_Store
 
-# Local tools of the maintainer
+# Local maintainer tooling, not part of the published repository
 .claude/
+.vscode/
 CLAUDE.md
-scripts/screenshots.py
 scripts/preview.html
+scripts/screenshots.py
