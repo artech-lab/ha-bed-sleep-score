@@ -15,19 +15,34 @@ def _keys(node, prefix=""):
         yield prefix
 
 
+def _card_languages() -> dict[str, str]:
+    """The blocks of the card's ``STRINGS`` table, by language."""
+    card = (ROOT / "frontend" / "bed-sleep-score-card.js").read_text(encoding="utf-8")
+    table = re.search(r"const STRINGS = \{\n(.*?)\n\};", card, re.S).group(1)
+    return dict(re.findall(r"^  (\w+): \{\n(.*?)\n  \}", table, re.S | re.M))
+
+
+def _placeholders(text: str) -> list[str]:
+    return sorted(re.findall(r"\{\w+\}", text))
+
+
 def test_integration_translations_have_same_keys() -> None:
-    en = json.loads((ROOT / "translations" / "en.json").read_text())
-    it = json.loads((ROOT / "translations" / "it.json").read_text())
-    assert set(_keys(en)) == set(_keys(it))
+    files = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in (ROOT / "translations").glob("*.json")}
+    assert {"en", "it", "de"} <= set(files)
+    for language, content in files.items():
+        assert set(_keys(content)) == set(_keys(files["en"])), language
+        assert _placeholders(json.dumps(content)) == _placeholders(json.dumps(files["en"])), language
 
 
 def test_card_translations_have_same_keys() -> None:
-    card = (ROOT / "frontend" / "bed-sleep-score-card.js").read_text()
-    english, italian = re.search(
-        r"const STRINGS = \{\n  en: \{(.*?)\n  \},\n  it: \{(.*?)\n  \}\n\};", card, re.S
-    ).groups()
-    keys = [set(re.findall(r"^    (\w+):", block, re.M)) for block in (english, italian)]
-    assert keys[0] and keys[0] == keys[1]
+    keys = {
+        language: {key: _placeholders(text) for key, text in re.findall(r"^    (\w+):\s*(\".*?\"),?$", block, re.M)}
+        for language, block in _card_languages().items()
+    }
+    assert set(keys) == {path.stem for path in (ROOT / "translations").glob("*.json")}
+    assert len(keys["en"]) > 50
+    for language, entries in keys.items():
+        assert entries == keys["en"], language
 
 
 def test_version_lives_only_in_the_manifest() -> None:

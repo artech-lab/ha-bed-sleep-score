@@ -1,0 +1,156 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Schlaftracker für das Bett einrichten",
+        "description": "Wähle den Beschleunigungssensor des Betts und das Schlafzeitfenster. Die Integration übernimmt die Auswertung: Sie erkennt jede Nacht die Bewegungen im Zeitfenster und bewertet die Nacht an dessen Ende mit 0 bis 100.",
+        "data": {
+          "name": "Name",
+          "accelerometer_sensors": "Beschleunigungssensoren des Betts",
+          "presence_entity": "Anwesenheitsentität (optional)",
+          "window_start": "Beginn des Schlafzeitfensters",
+          "window_end": "Ende des Schlafzeitfensters"
+        },
+        "data_description": {
+          "name": "Wird für das Gerät und als Präfix der Entitäts-IDs verwendet.",
+          "accelerometer_sensors": "Die Beschleunigungsachsen des Bettsensors (X, Y und Z, in m/s²) oder ein einzelner Sensor, der bereits den Betrag der Beschleunigung enthält.",
+          "presence_entity": "Wenn gesetzt, wird die Nacht nur bewertet, wenn diese Entität home/on ist, damit ein leeres Bett nicht wie eine perfekte Nacht aussieht.",
+          "window_start": "Ab dieser Uhrzeit werden die Bewegungen gezählt. Kann später in der Karte oder auf der Geräteseite geändert werden.",
+          "window_end": "Zu dieser Uhrzeit wird die Nacht bewertet."
+        }
+      }
+    },
+    "error": {
+      "sensor_count": "Wähle einen bis drei Sensoren.",
+      "window_empty": "Beginn und Ende müssen verschieden sein."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen des Schlaftrackers",
+        "data": {
+          "accelerometer_sensors": "Beschleunigungssensoren des Betts",
+          "presence_entity": "Anwesenheitsentität (optional)",
+          "movement_threshold": "Bewegungsschwelle"
+        },
+        "data_description": {
+          "accelerometer_sensors": "Die Beschleunigungsachsen des Bettsensors (X, Y und Z, in m/s²) oder ein einzelner Sensor, der bereits den Betrag der Beschleunigung enthält.",
+          "presence_entity": "Wenn gesetzt, wird die Nacht nur bewertet, wenn diese Entität home/on ist, damit ein leeres Bett nicht wie eine perfekte Nacht aussieht.",
+          "movement_threshold": "Unruhe (gleitende Standardabweichung der Beschleunigung, m/s²), ab der eine Bewegung erkannt wird. Verringere den Wert, wenn Bewegungen fehlen, erhöhe ihn, wenn zu viele gezählt werden. Die Skalen für Ruhe und Intensität folgen diesem Wert."
+        }
+      }
+    },
+    "error": {
+      "sensor_count": "Wähle einen bis drei Sensoren."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "window_active": {
+        "name": "Schlafzeitfenster aktiv"
+      },
+      "movement": {
+        "name": "Bewegung im Bett"
+      }
+    },
+    "sensor": {
+      "score": {
+        "name": "Schlafwert",
+        "state_attributes": {
+          "night_of": {
+            "name": "Nacht auf den"
+          },
+          "components": {
+            "name": "Komponenten"
+          },
+          "max_points": {
+            "name": "Höchstpunktzahl"
+          },
+          "continuity_minutes": {
+            "name": "Längster ungestörter Schlaf (min)"
+          },
+          "movements": {
+            "name": "Bewegungen"
+          },
+          "clustered_movements": {
+            "name": "Bewegungen kurz nacheinander"
+          },
+          "net_agitation": {
+            "name": "Netto-Unruhe"
+          },
+          "peak_agitation": {
+            "name": "Höchste Unruhe"
+          },
+          "samples": {
+            "name": "Messwerte"
+          },
+          "neutral_signal": {
+            "name": "Neutrale Werte wegen zu wenig Signal"
+          },
+          "formula_version": {
+            "name": "Formelversion"
+          },
+          "imported": {
+            "name": "Importiert"
+          }
+        }
+      },
+      "score_7_day_average": {
+        "name": "Schlafwert 7-Tage-Schnitt"
+      },
+      "movements": {
+        "name": "Bewegungen"
+      },
+      "clustered_movements": {
+        "name": "Bewegungen kurz nacheinander"
+      },
+      "longest_undisturbed_sleep": {
+        "name": "Längster ungestörter Schlaf"
+      },
+      "agitation": {
+        "name": "Unruhe"
+      }
+    },
+    "time": {
+      "window_start": {
+        "name": "Beginn des Schlafzeitfensters"
+      },
+      "window_end": {
+        "name": "Ende des Schlafzeitfensters"
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "Kein Bed-Sleep-Score-Eintrag mit der ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{name} ist nicht geladen: Aktiviere den Eintrag oder korrigiere seine Konfiguration und versuche es erneut."
+    }
+  },
+  "services": {
+    "set_score": {
+      "name": "Wert setzen",
+      "description": "Setzt den Wert der letzten Nacht und optional den 7-Tage-Schnitt. Nützlich beim Umstieg von einem anderen System: Die Werte bleiben nach einem Neustart erhalten und das nächste Zeitfenster wird wie gewohnt bewertet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Schlaftracker",
+          "description": "Der Bed-Sleep-Score-Eintrag, der aktualisiert wird."
+        },
+        "score": {
+          "name": "Wert",
+          "description": "Wert der letzten Nacht, 0-100."
+        },
+        "average": {
+          "name": "7-Tage-Schnitt",
+          "description": "Optional. Startwert des 7-Tage-Schnitts, 0-100. Ohne Angabe bleibt der Schnitt unverändert."
+        },
+        "night_of": {
+          "name": "Nacht auf den",
+          "description": "Optional. Datum des Morgens, an dem die Nacht endete. Standard: heute."
+        }
+      }
+    }
+  }
+}
