@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
+**The default look of the card changes.** To keep the previous one, choose *Layout: Classic* in the visual
+editor or add `layout: classic` to the card. Entities, scores and settings do not change.
+
+### Added
+
+- New `print` layout of the card, now the default: the night is a fingerprint on a clock. The rings bend at
+  the hour of each movement, and a button relives the night in 9 seconds.
+- Monitoring hours on the clock: drag the moon and the sun, or type the exact minute, then save.
+- A row of small prints, one per day: tap one to see that night.
+- Archive of the last 400 scored nights, with the start, duration and strength of every movement, and the
+  websocket command `bed_sleep_score/nights`. Nights before this version only have their score.
+- `layout` option, also in the visual editor.
+- German translation of the card and of the integration.
+- Italian README.
+
+### Changed
+
+- `show_breakdown` is off by default in the `print` layout. Cards edited with the visual editor of a 1.x
+  version have it written as `true`, so they keep showing the breakdown.
+- New monitoring hours also apply to a night in progress: an end moved to before now closes and scores the
+  night, a start moved to before now begins a new one.
+- The visual editor writes only the options you change.
+- Removing the integration also deletes its stored data.
+- Each release has the integration attached as a zip, which HACS installs.
+
+### Fixed
+
+- A night during which Home Assistant was off is no longer scored with the movements of the previous one.
+- Setting up the integration within three hours after the end of the window no longer creates an invented
+  score.
+- Restarting during a night whose start had been moved later no longer resets its counters.
+
 ## [1.1.0] - 2026-11-15
 
 ### Added
