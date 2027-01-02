@@ -5,7 +5,7 @@
  * Dashboard card bundled with the Bed Sleep Score integration, which serves
  * and loads it automatically (no dashboard resource needed). It only displays
  * what the integration computes, in two layouts: "print" (the night as a
- * fingerprint on a clock, the default) and "classic" (ring, chips and bars).
+ * fingerprint on a clock, the default) and "classic" (ring, chips and bars; deprecated).
  * Every entity is discovered from the device of the configured score sensor.
  *
  * One dependency-free file, no build step. Localized: English, Italian, German.
@@ -71,9 +71,6 @@ const STRINGS = {
     // layout "print"
     p_tonight: "Last night",
     p_night: "{d} night",
-    p_time: "It is {t}",
-    p_play: "Relive the night",
-    p_stop: "Stop",
     p_hint: "Drag the moon and the sun to change the hours.",
     p_no_detail: "Only the score is left of this night.",
     p_still: "No movements: a perfect print.",
@@ -97,7 +94,7 @@ const STRINGS = {
     p_save_error: "The hours could not be saved. Try again.",
     e_layout: "Layout",
     e_layout_print: "Print on a clock",
-    e_layout_classic: "Classic"
+    e_layout_classic: "Classic (deprecated)"
   },
   it: {
     card_name: "Bed Sleep Score",
@@ -137,9 +134,6 @@ const STRINGS = {
     e_show_history: "Mostra storico",
     p_tonight: "Stanotte",
     p_night: "Notte di {d}",
-    p_time: "Sono le {t}",
-    p_play: "Rivivi la notte",
-    p_stop: "Ferma",
     p_hint: "Trascina la luna e il sole per cambiare gli orari.",
     p_no_detail: "Di questa notte è rimasto solo il punteggio.",
     p_still: "Nessun movimento: un'impronta perfetta.",
@@ -163,7 +157,7 @@ const STRINGS = {
     p_save_error: "Non sono riuscito a salvare gli orari. Riprova.",
     e_layout: "Aspetto",
     e_layout_print: "Impronta sull'orologio",
-    e_layout_classic: "Classico"
+    e_layout_classic: "Classico (deprecato)"
   },
   de: {
     card_name: "Bed Sleep Score",
@@ -196,9 +190,6 @@ const STRINGS = {
     neutral_hint: "Ruhe und Intensität neutral: zu wenig Signal",
     p_tonight: "Letzte Nacht",
     p_night: "Nacht auf {d}",
-    p_time: "Es ist {t} Uhr",
-    p_play: "Nacht noch einmal erleben",
-    p_stop: "Anhalten",
     p_hint: "Ziehe Mond und Sonne, um die Zeiten zu ändern.",
     p_no_detail: "Von dieser Nacht ist nur der Wert geblieben.",
     p_still: "Keine Bewegungen: ein perfekter Abdruck.",
@@ -228,7 +219,7 @@ const STRINGS = {
     e_show_history: "Verlauf anzeigen",
     e_layout: "Darstellung",
     e_layout_print: "Abdruck auf der Uhr",
-    e_layout_classic: "Klassisch"
+    e_layout_classic: "Klassisch (veraltet)"
   }
 };
 
@@ -258,6 +249,14 @@ const SIBLINGS = {
 
 /* Any value but "classic", or none, is the default layout. */
 const layoutOf = (config) => (config && config.layout === "classic" ? "classic" : "print");
+
+/* "classic" is deprecated: one warning per page, however many cards use it. */
+let classicWarned = false;
+function warnClassic() {
+  if (classicWarned) return;
+  classicWarned = true;
+  console.warn('bed-sleep-score-card: "layout: classic" is deprecated and will be removed in a future version. Use "layout: print".');
+}
 
 function findScoreEntity(hass) {
   const reg = (hass && hass.entities) || {};
@@ -403,7 +402,8 @@ function fillBreakdown(el, parts) {
    A night, as returned by bed_sleep_score/nights:
    {night_of, start, end, score, continuity_minutes, movements, clustered_movements, events: [[minute, seconds, peak]]}
    A night known only by its score has events === null. `scale` comes with the same response. */
-const PRINT = { rings: 15, first: 40, step: 6.2, hub: 36, hand: 148, hours: 172, box: [-190, -187, 380, 373], replayMs: 9000 };
+const PRINT = { rings: 15, first: 40, step: 6.2, hub: 36, hand: 148, hours: 172, box: [-190, -187, 380, 373] };
+const CLOSE = { minutes: 15, weight: 1.5 }; /* movements this close (CLUSTER_MINUTES in const.py) bend the rings more */
 const KNOB = { step: 5, min: 60, max: 660, max24: 1380 }; /* minutes: what the two cursors can set */
 
 const hmToMin = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
@@ -417,11 +417,14 @@ const clockMinutes = (x, y, face) => ((Math.atan2(y, x) + Math.PI / 2) / (2 * Ma
 /* A window longer than 11 hours would cover a 12-hour face twice: those use a 24-hour face. */
 const faceFor = (...lengths) => (Math.max(...lengths) > KNOB.max ? 1440 : 720);
 
-/* The recorded night on the clock. startMinute: local time of night.start, in minutes. */
+/* The recorded night on the clock. startMinute: local time of night.start, in minutes.
+   events: [minute, peak, weight], where the weight is what bends the rings. */
 function nightOnClock(night, startMinute) {
   if (!night || !night.events) return null;
   const length = Math.max(1, (Date.parse(night.end) - Date.parse(night.start)) / 60000);
-  return { a: startMinute, b: startMinute + length, events: night.events.map(([at, , peak]) => [startMinute + at, peak]) };
+  const near = (i) => i > 0 && i < night.events.length && night.events[i][0] - night.events[i - 1][0] < CLOSE.minutes;
+  const events = night.events.map(([at, , peak], i) => [startMinute + at, peak, peak * (near(i) || near(i + 1) ? CLOSE.weight : 1)]);
+  return { a: startMinute, b: startMinute + length, events };
 }
 
 /* Which parts of the slice to draw. "solid": monitored. "dots": between the cursors but not monitored
@@ -445,11 +448,12 @@ function printParts(rec, start, length, face) {
 /* Stable per date, so the same night always has the same print. */
 const printPhase = (nightOf) => (Number(String(nightOf).replace(/-/g, "")) % 97) / 97 * 2 * Math.PI;
 
-/* Radius of a ring at minute m. r: radius at rest, k: 0..1 how sensitive it is (outer rings bend more). */
+/* Radius of a ring at minute m. r: radius at rest, k: 0..1 how sensitive it is (outer rings bend more,
+   but the innermost ones bend too). */
 function printRadius(events, phase, scale, face, r, k, m) {
-  const width = (10 + 16 * k * k) * face / 720, limit = 54 * Math.pow(k, 1.3), gain = 31 * Math.pow(k, 1.5);
+  const width = (20 + 6 * k * k) * face / 720, limit = 2.6 + 51.4 * k, gain = 42 * k;
   let push = 0;
-  for (const [at, peak] of events) { const e = (m - at) / width; push += peak / scale * gain * Math.exp(-e * e); }
+  for (const [at, , weight] of events) { const e = (m - at) / width; push += weight / scale * gain * Math.exp(-e * e); }
   const wave = 2.2 * Math.sin(clockAngle(m, face) * 3 + phase + k * 1.4) * k;
   return r + wave - limit * (1 - Math.exp(-push / limit)); /* saturates: rings never cross the number */
 }
@@ -493,19 +497,18 @@ function printBalls(events, phase, scale, face) {
     let [x, y] = clockXY(at, R, face);
     /* Two movements a few minutes apart: the second ball leans on the first instead of covering it. */
     for (let pass = 0; before && pass < 14 && Math.hypot(x - before.x, y - before.y) < size + before.size + 1; pass++) [x, y] = clockXY(at, R += 1, face);
-    return (before = { at, x, y, size });
+    return (before = { x, y, size });
   });
 }
 
 const clockRay = (m, r0, r1, face) => { const [x0, y0] = clockXY(m, r0, face), [x1, y1] = clockXY(m, r1, face); return `M${x0.toFixed(1)} ${y0.toFixed(1)}L${x1.toFixed(1)} ${y1.toFixed(1)}`; };
 
 /* Inner markup of the clock. Only numbers and formatted times get in.
-   o: {rec, night_of, score, scale, start, length, face, dark, p (replay 0..1), balls (from printBalls, optional),
+   o: {rec, night_of, score, scale, start, length, face, dark, balls (from printBalls, optional),
    center (text), fontSize} */
 function printClock(o) {
-  const { rec, face, start, length } = o, phase = printPhase(o.night_of), events = rec ? rec.events : [], playing = o.p < 1 && rec;
-  const now = playing ? rec.a + (rec.b - rec.a) * o.p : Infinity;
-  const parts = playing ? [{ a: rec.a, b: now, kind: "solid" }] : printParts(rec, start, length, face);
+  const { rec, face, start, length } = o, phase = printPhase(o.night_of), events = rec ? rec.events : [];
+  const parts = printParts(rec, start, length, face);
   let out = "";
   const hours = face / 60;
   for (let h = 0; h < hours; h++) {
@@ -523,9 +526,8 @@ function printClock(o) {
     out += "</g>";
   }
   for (const m of [start, start + length]) out += `<path d="${clockRay(m, PRINT.hub, PRINT.hand, face)}" stroke="var(--pr-accent)" stroke-width="2.5" stroke-linecap="round"/>`;
-  if (playing) out += `<path d="${clockRay(now, PRINT.hub, PRINT.hand, face)}" stroke="var(--pr-dot)" stroke-width="2.5" stroke-linecap="round"/>`;
   for (const q of o.balls || printBalls(events, phase, o.scale, face)) {
-    if (q.at <= now) out += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${q.size.toFixed(1)}" fill="var(--pr-dot)"/>`;
+    out += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${q.size.toFixed(1)}" fill="var(--pr-dot)"/>`;
   }
   const size = o.center.length > 3 ? 23 : o.center.length > 2 ? 34 : 44;
   return out + `<text y="${(size * .35).toFixed(1)}" text-anchor="middle" font-size="${size}" font-weight="500" fill="var(--primary-text-color)">${o.center}</text>`;
@@ -560,7 +562,6 @@ const PRINT_CSS = `
 .pr-ttl{flex:1;min-width:0}
 .pr-ttl b{display:block;font-size:14px;font-weight:500;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr-ttl span{display:block;font-size:12px;line-height:16px;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
-.pr .pr-play{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--pr-soft)}
 .pr [hidden]{display:none!important}
 .pr ha-icon{--mdc-icon-size:22px;display:flex;flex:none}
 .pr .pr-ico ha-icon{--mdc-icon-size:24px}
@@ -625,7 +626,6 @@ const PRINT_HTML = `
     <div class="pr-head">
       <div class="pr-ico"><ha-icon icon="mdi:sleep"></ha-icon></div>
       <div class="pr-ttl"><b id="title"></b><span id="sub" aria-live="polite"></span></div>
-      <button class="pr-play" id="play" type="button" hidden><ha-icon icon="mdi:play"></ha-icon></button>
     </div>
     <div class="pr-clock" id="clock">
       <button class="pr-big" id="open" type="button"><svg id="big" viewBox="${PRINT.box.join(" ")}" role="img"></svg></button>
@@ -695,12 +695,9 @@ class PrintView {
     this.grab = null; /* "a" or "b" while a cursor is dragged */
     this.saving = false;
     this.face = 720;
-    this.p = 1;
-    this.raf = 0;
     this.request = 0;
     card.shadowRoot.innerHTML = `<style>:host{display:block}ha-card{height:100%;box-sizing:border-box;overflow:hidden}${PRINT_CSS}</style>${PRINT_HTML}`;
     this.$("open").addEventListener("click", () => this.more(this.config.entity));
-    this.$("play").addEventListener("click", () => this.toggle());
     this.$("clock").parentElement.addEventListener("keydown", (ev) => {
       if (ev.key !== "Escape" || !this.draft) return;
       ev.stopPropagation();
@@ -709,7 +706,6 @@ class PrintView {
     this.cursor("a");
     this.cursor("b");
     this.onReady = () => this.load();
-    this.onHidden = () => { if (document.hidden) this.settle(); };
     this.resize = new ResizeObserver(() => { if (this.hass) { this.frame(); this.showChosen(); } });
   }
 
@@ -726,7 +722,6 @@ class PrintView {
 
   connect() {
     this.resize.observe(this.$("clock"));
-    document.addEventListener("visibilitychange", this.onHidden);
     if (this.hass && this.detached) this.load();
     this.detached = false;
     this.listen();
@@ -735,10 +730,8 @@ class PrintView {
   disconnect() {
     this.detached = true;
     this.resize.disconnect();
-    document.removeEventListener("visibilitychange", this.onHidden);
     this.listen(true);
     if (this.release) this.release();
-    this.settle();
   }
 
   /* Follows the reconnections of the frontend. */
@@ -806,7 +799,6 @@ class PrintView {
     this.loaded = true;
     if (!this.nights.has(this.sel)) this.sel = null;
     this.balls = null;
-    this.settle();
     this.render();
   }
 
@@ -863,7 +855,6 @@ class PrintView {
     const events = night && night.events;
     this.$("clock").closest(".pr").classList.toggle("light", !this.dark);
     this.text("title", c.name || this.t("default_title"));
-    this.$("play").hidden = !(events && events.length);
     const hint = !known ? this.t("no_entity") : !this.loaded ? "" : !night ? this.t("p_none") : !events ? this.t("p_no_detail")
       : !events.length ? this.t("p_still") : this.cursors ? this.t("p_hint") : "";
     this.text("hint", hint);
@@ -943,19 +934,18 @@ class PrintView {
   }
 
   choose(day) {
-    this.stop();
     this.sel = day === [...this.nights.keys()].sort().pop() ? null : day;
     if (this.draft) { this.rec = this.onClock(this.night); this.setFace(); }
     this.render();
   }
 
   frame() {
-    const night = this.night, playing = this.raf !== 0, rec = this.rec, [start, length] = this.slice(), end = start + length;
+    const night = this.night, rec = this.rec, [start, length] = this.slice(), end = start + length;
     const big = this.$("big"), width = big.getBoundingClientRect().width || 400;
     const held = this.grab && minToHm(this.grab === "a" ? start : end);
     big.innerHTML = printClock({
       rec, night_of: night ? night.night_of : "2026-01-01", score: night ? night.score : 100, scale: this.scale, start, length, face: this.face,
-      dark: this.dark, p: this.p, balls: rec && this.balls && this.balls.key === night.night_of + this.face ? this.balls.list : null,
+      dark: this.dark, balls: rec && this.balls && this.balls.key === night.night_of + this.face ? this.balls.list : null,
       center: held || (night ? String(Math.round(night.score)) : "--"), fontSize: Math.min(26, Math.max(14, 13 * PRINT.box[2] / width))
     });
     const moves = night && night.events ? `, ${night.movements} ${this.count("p_movements", night.movements)}` : "";
@@ -968,36 +958,10 @@ class PrintView {
       el.setAttribute("aria-valuenow", mod(m, 1440));
       el.setAttribute("aria-valuetext", minToHm(m));
     }
-    this.$("sub").setAttribute("aria-live", playing || held ? "off" : "polite");
+    this.$("sub").setAttribute("aria-live", held ? "off" : "polite");
     this.text("sub", held ? `${this.t(this.grab === "a" ? "start" : "end")} ${held}, ${this.minutes(length)} ${this.t("p_a_night")}`
-      : playing ? this.t("p_time", { t: minToHm(this.local(Date.parse(night.start) + this.p * (rec.b - rec.a) * 60000).minute) })
       : night ? `${night.night_of === this.today ? this.t("p_tonight") : this.t("p_night", { d: this.weekday(night.night_of, "long") })}, ${this.card._label(night.score).toLowerCase()}`
       : this.t("no_data"));
-    const play = this.$("play"), label = this.t(playing ? "p_stop" : "p_play");
-    if (play.getAttribute("aria-label") !== label) {
-      play.setAttribute("aria-label", label);
-      play.firstElementChild.setAttribute("icon", playing ? "mdi:stop" : "mdi:play");
-    }
-  }
-
-  /* ---- "Relive the night" ---- */
-
-  stop() { cancelAnimationFrame(this.raf); this.raf = 0; this.p = 1; }
-
-  /* Stops the replay and shows the whole slice. */
-  settle() { if (this.raf) { this.stop(); this.frame(); } }
-
-  toggle() {
-    if (this.raf) { this.settle(); return; }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let first = null;
-    const tick = (now) => {
-      if (first === null) first = now;
-      this.p = Math.min(1, (now - first) / PRINT.replayMs);
-      this.raf = this.p < 1 ? requestAnimationFrame(tick) : 0;
-      this.frame();
-    };
-    this.raf = requestAnimationFrame(tick);
   }
 
   /* ---- monitoring hours ---- */
@@ -1031,7 +995,6 @@ class PrintView {
     };
     el.addEventListener("pointerdown", (ev) => {
       if (ev.button || this.grab || this.saving) return;
-      this.stop();
       el.setPointerCapture(ev.pointerId);
       const [start, length] = this.slice();
       drag = { id: ev.pointerId, last: place(ev), from: which === "a" ? start : start + length, turned: 0, moved: 0 };
@@ -1055,7 +1018,6 @@ class PrintView {
       const step = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 60, PageDown: -60 }[ev.key];
       if (!step) return;
       ev.preventDefault();
-      this.settle();
       this.shift(which, step);
     });
   }
@@ -1078,7 +1040,7 @@ class PrintView {
       if (!row) {
         row = make("button", "pr-winrow");
         row.append(makeIcon("mdi:clock-outline"), make("span"), make("b"), makeIcon("mdi:pencil"));
-        row.addEventListener("click", () => { this.settle(); this.draft = [...this.win]; this.panel(true); });
+        row.addEventListener("click", () => { this.draft = [...this.win]; this.panel(true); });
         box.replaceChildren(row);
       }
       row.children[1].replaceChildren(this.t("p_monitoring"), make("small", "", length));
@@ -1177,6 +1139,7 @@ class BedSleepScoreCard extends HTMLElement {
       config,
       { entity }
     );
+    if (layoutOf(config) === "classic") warnClassic();
     if (this._print) this._print.disconnect();
     this._print = null;
     this._lastHist = 0;

@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2027-01-02
+
+### Changed
+
+- In the `print` layout the movements bend the rings more, down to the innermost ones. Those less than 15
+  minutes apart bend them even more, so restless moments stand out.
+
+### Deprecated
+
+- The `classic` layout: it still works, but it will be removed in a future version. The visual editor marks it
+  as deprecated and the card writes a warning in the browser console.
+
+### Removed
+
+- The button that relived the night in the `print` layout.
+
 ## [2.0.0] - 2026-12-29
 
 **The default look of the card changes.** To keep the previous one, choose *Layout: Classic* in the visual

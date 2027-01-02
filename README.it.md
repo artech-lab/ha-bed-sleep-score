@@ -96,7 +96,7 @@ Il primo punteggio arriva alla fine della prima finestra di sonno completa.
 | Opzione | Predefinito | Descrizione |
 | --- | --- | --- |
 | `entity` | | **Obbligatoria.** Il sensore del punteggio. |
-| `layout` | `print` | `print`, la notte su un orologio, oppure `classic`, la card delle versioni 1.x. |
+| `layout` | `print` | `print`, la notte su un orologio, oppure `classic`, la card delle versioni 1.x (deprecato). |
 | `name` | "Qualità del sonno" | Titolo. |
 | `history_days` | `7` | Numero di impronte piccole, o giorni nel grafico classico (3-14). |
 | `show_breakdown` | `false` in print, `true` in classic | Riga con le componenti del punteggio. |
@@ -112,9 +112,8 @@ lancette: la luna all'inizio del monitoraggio e il sole alla fine.
 
 - **Anelli lisci**: eri fermo. **Una piega**: ti sei mosso, all'ora che l'orologio indica in quel punto.
 - **Una pallina arancione** sta in ogni piega. Più forte il movimento, più grande la pallina e più profonda la
-  piega.
+  piega. I movimenti a meno di 15 minuti l'uno dall'altro piegano gli anelli ancora di più.
 - **Il numero** al centro è il punteggio: l'impronta è indaco da 60 in su, arancione sotto.
-- **Rivivi la notte**, il pulsante in alto, fa scorrere tutta la notte in 9 secondi.
 - Sotto: il tempo più lungo senza muoverti, i movimenti e quelli ravvicinati. Toccane uno, o l'orologio, per
   aprire la sua entità.
 - **Le impronte piccole** sono gli ultimi giorni. Toccane una per vedere quella notte; un cerchio grigio è un
@@ -142,10 +141,12 @@ Le impronte vengono da un archivio che l'integrazione tiene in un suo file. Comi
 **delle notti precedenti è rimasto solo il punteggio**, e la loro impronta è a puntini. Lo stesso vale per i
 punteggi importati con `set_score`. Rimuovere l'integrazione cancella l'archivio.
 
-### Il layout classico
+### Il layout classico (deprecato)
+
+**Il layout classico è deprecato**: funziona ancora, ma sarà rimosso in una versione futura.
 
 La versione 2.0.0 cambia l'aspetto predefinito della card. Per tornare a quello di prima scegli *Aspetto:
-Classico* nell'editor visuale, oppure:
+Classico (deprecato)* nell'editor visuale, oppure:
 
 ```yaml
 type: custom:bed-sleep-score-card

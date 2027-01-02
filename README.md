@@ -101,7 +101,7 @@ The first score appears at the end of the first complete sleep window.
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | — | **Required.** The sleep score sensor. |
-| `layout` | `print` | `print`, the night on a clock, or `classic`, the card of the 1.x versions. |
+| `layout` | `print` | `print`, the night on a clock, or `classic`, the card of the 1.x versions (deprecated). |
 | `name` | "Sleep quality" (localized) | Card title. |
 | `history_days` | `7` | Number of small prints, or days in the classic chart (3–14). |
 | `show_breakdown` | `false` in print, `true` in classic | Per-component line of the score. |
@@ -117,9 +117,9 @@ start of the monitoring and the sun at its end.
 
 - **Smooth rings**: you were still. **A dent**: you moved, at the hour the clock shows there.
 - **An orange ball** rests in each dent. The stronger the movement, the bigger the ball and the deeper the
-  dent.
+  dent. Movements less than 15 minutes apart bend the
+  rings even more.
 - **The number** in the centre is the score: the print is indigo from 60 up, orange below.
-- **Relive the night**, the button at the top, plays the whole night in 9 seconds.
 - Below: the longest time without moving, the movements and those close together. Tap one, or the clock, to
   open its entity.
 - **The small prints** are the last days. Tap one to see that night; a grey circle is a day without a night.
@@ -146,10 +146,12 @@ The prints come from an archive kept by the integration in its own storage file.
 2.0.0: **of the nights before that only the score is left**, and their print is drawn with dots. The same
 goes for scores imported with `set_score`. Removing the integration deletes the archive.
 
-### The classic layout
+### The classic layout (deprecated)
 
-Version 2.0.0 changes the default look of the card. To go back to the previous one, choose *Layout: Classic*
-in the visual editor or set:
+**The classic layout is deprecated**: it still works, but it will be removed in a future version.
+
+Version 2.0.0 changes the default look of the card. To go back to the previous one, choose *Layout: Classic
+(deprecated)* in the visual editor or set:
 
 ```yaml
 type: custom:bed-sleep-score-card
